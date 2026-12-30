@@ -25,10 +25,7 @@ const MODEL_MAPPING = {
   'gpt-3.5-turbo': 'minimaxai/minimax-m3.1-flash',
   'gpt-4': 'z-ai/glm-5.3-flash',
   'gpt-4-turbo': 'stepfun-ai/step-5-preview',
-  'gpt-4o': 'moonshotai/kimi-k3.1-pro',
-  'claude-3-opus': 'openai/gpt-oss-120b',
-  'claude-3-sonnet': 'openai/gpt-oss-20b',
-  'gemini-pro': 'qwen/qwen3-next-80b-a3b-thinking' 
+  'gpt-4o': 'moonshotai/kimi-k3.1-pro' 
 };
 
 // Health check endpoint
@@ -93,14 +90,36 @@ app.post('/v1/chat/completions', async (req, res) => {
     
     // Transform OpenAI request to NIM format
     const nimRequest = {
-      model: nimModel,
-      messages: messages,
-      temperature: temperature || 0.6,
-      max_tokens: max_tokens || 9024,
-      extra_body: ENABLE_THINKING_MODE ? { chat_template_kwargs: { thinking: true } } : undefined,
-      stream: stream || false
-    };
-    
+  model: nimModel,
+  messages: messages,
+  temperature: temperature || 0.6,
+  max_tokens: max_tokens || 9024,
+  stream: stream || false
+};
+
+if (ENABLE_THINKING_MODE) {
+  switch (nimModel) {
+
+    case 'minimaxai/minimax-m3.1-flash':
+      nimRequest.reasoning_effort = 'high';
+      break;
+
+    case 'z-ai/glm-5.3-flash':
+      nimRequest.reasoning_effort = 'high';
+      nimRequest.chat_template_kwargs = {
+        clear_thinking: true
+      };
+      break;
+
+    case 'stepfun-ai/step-5-preview':
+      // Reasoning is enabled by default.
+      break;
+
+    case 'moonshotai/kimi-k3.1-pro':
+      nimRequest.reasoning_effort = 'high';
+      break;
+  }
+}
     // Make request to NVIDIA NIM API
     const response = await axios.post(`${NIM_API_BASE}/chat/completions`, nimRequest, {
       headers: {
@@ -127,14 +146,14 @@ app.post('/v1/chat/completions', async (req, res) => {
         lines.forEach(line => {
           if (line.startsWith('data: ')) {
             if (line.includes('[DONE]')) {
-              res.write(line + '\n');
+              res.write(line + '\n\n');
               return;
             }
             
             try {
               const data = JSON.parse(line.slice(6));
               if (data.choices?.[0]?.delta) {
-                const reasoning = data.choices[0].delta.reasoning_content;
+                const reasoning = data.choices[0].delta.reasoning_content || data.choices[0].delta.reasoning;
                 const content = data.choices[0].delta.content;
                 
                 if (SHOW_REASONING) {
@@ -189,10 +208,10 @@ app.post('/v1/chat/completions', async (req, res) => {
         model: model,
         choices: response.data.choices.map(choice => {
           let fullContent = choice.message?.content || '';
-          
-          if (SHOW_REASONING && choice.message?.reasoning_content) {
-            fullContent = '<think>\n' + choice.message.reasoning_content + '\n</think>\n\n' + fullContent;
-          }
+            const reasoning = choice.message?.reasoning_content || choice.message?.reasoning;
+          if (SHOW_REASONING && reasoning) {
+            fullContent = '<think>\n' + reasoning + '\n</think>\n\n' + fullContent;
+          }}
           
           return {
             index: choice.index,
