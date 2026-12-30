@@ -22,10 +22,10 @@ const ENABLE_THINKING_MODE = true; // Set to true to enable chat_template_kwargs
 
 // Model mapping (adjust based on available NIM models)
 const MODEL_MAPPING = {
-  'gpt-3.5-turbo': 'minimaxai/minimax-m3.1-flash',
-  'gpt-4': 'z-ai/glm-5.3-flash',
-  'gpt-4-turbo': 'stepfun-ai/step-5-preview',
-  'gpt-4o': 'moonshotai/kimi-k3.1-pro' 
+  'minimaxai/minimax-m3.1-flash': 'minimaxai/minimax-m3.1-flash',
+  'z-ai/glm-5.3-flash': 'z-ai/glm-5.3-flash',
+  'stepfun-ai/step-5-preview': 'stepfun-ai/step-5-preview',
+  'moonshotai/kimi-k3.1-pro': 'moonshotai/kimi-k3.1-pro' 
 };
 
 // Health check endpoint
