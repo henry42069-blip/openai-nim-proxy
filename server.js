@@ -208,10 +208,11 @@ if (ENABLE_THINKING_MODE) {
         model: model,
         choices: response.data.choices.map(choice => {
           let fullContent = choice.message?.content || '';
-            const reasoning = choice.message?.reasoning_content || choice.message?.reasoning;
+          const reasoning = choice.message?.reasoning_content || choice.message?.reasoning;
+          
           if (SHOW_REASONING && reasoning) {
             fullContent = '<think>\n' + reasoning + '\n</think>\n\n' + fullContent;
-          }}
+          }
           
           return {
             index: choice.index,
@@ -222,6 +223,7 @@ if (ENABLE_THINKING_MODE) {
             finish_reason: choice.finish_reason
           };
         }),
+        
         usage: response.data.usage || {
           prompt_tokens: 0,
           completion_tokens: 0,
